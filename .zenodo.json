@@ -1,0 +1,33 @@
+{
+  "title": "TICS kit-access and habitat analysis code",
+  "upload_type": "software",
+  "description": "Analysis code for a citizen-science passive tick-surveillance study in the Upper Midwestern United States (Marshfield Clinic Research Institute TICS program). The kit-access pipeline measures the uneven reach of collection kits across the population and fits negative binomial models of tick submissions per Census block group against kit access (with county fixed effects, a smooth spatial surface, and residual spatial-autocorrelation checks), and produces effort-standardized collection-site submission rates. A separate pipeline analyzes land cover / habitat. Code only; no participant data are included. See the repository README for the data-availability statement.",
+  "license": "MIT",
+  "access_right": "open",
+  "creators": [
+    {
+      "name": "Uelmen, Johnny A.",
+      "orcid": "0000-0003-3057-5107",
+      "affiliation": "University of Wisconsin–Madison"
+    },
+    {
+      "name": "Linz, Alexandra M.",
+      "orcid": "0000-0002-7551-4810",
+      "affiliation": "Marshfield Clinic Research Institute, Sanford Health"
+    },
+    {
+      "name": "Meece, Jennifer K.",
+      "orcid": "0009-0004-1238-5574",
+      "affiliation": "Marshfield Clinic Research Institute, Sanford Health"
+    }
+  ],
+  "keywords": [
+    "tick-borne disease",
+    "citizen science",
+    "passive surveillance",
+    "negative binomial regression",
+    "spatial epidemiology",
+    "Ixodes scapularis",
+    "Wisconsin"
+  ]
+}

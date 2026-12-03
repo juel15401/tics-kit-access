@@ -1,0 +1,33 @@
+# ---- Never commit data or outputs (see README, Data availability) ----
+data/
+out/
+output/
+figures/
+config.sh
+# restricted / raw data by extension
+*.xlsx
+*.xlsm
+*.csv
+*.tif
+*.tiff
+*.geojson
+*.shp
+*.dbf
+*.shx
+*.prj
+*.cpg
+*.gpkg
+*.pkl
+*.zip
+*.docx
+# never commit location data
+*geocode*
+*marshfieldclinic*
+# keep the example config (negated after the *.sh-free ignore above)
+!config.example.sh
+# housekeeping
+__pycache__/
+*.pyc
+.DS_Store
+.Rhistory
+.ipynb_checkpoints/

@@ -1,0 +1,10 @@
+# R 4.3.1 (negative binomial models, smooth spatial surface, spatial autocorrelation).
+# Install: Rscript -e 'install.packages(c("MASS","mgcv","spdep"))'
+# Versions used in the validated run:
+MASS   7.3-60
+mgcv   1.9-0
+spdep  1.3-13
+# Key transitive dependencies present at run time:
+sf     1.0-21
+spData 2.3-4
+Matrix 1.6-5

@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+title: "TICS kit-access and habitat analysis code"
+abstract: >-
+  Analysis code for a citizen-science passive tick-surveillance study in the
+  Upper Midwestern United States (Marshfield Clinic Research Institute TICS
+  program). Measures the uneven reach of collection kits across the population
+  and fits negative binomial models of tick submissions per Census block group
+  against kit access, with county fixed effects, a smooth spatial surface, and
+  spatial-autocorrelation checks; plus a land-cover / habitat analysis.
+type: software
+authors:
+  - family-names: Uelmen
+    given-names: "Johnny A."
+    name-suffix: Jr.
+    orcid: "https://orcid.org/0000-0003-3057-5107"
+    affiliation: "University of Wisconsin–Madison"
+  - family-names: Linz
+    given-names: "Alexandra M."
+    orcid: "https://orcid.org/0000-0002-7551-4810"
+    affiliation: "Marshfield Clinic Research Institute, Sanford Health"
+  - family-names: Meece
+    given-names: "Jennifer K."
+    orcid: "https://orcid.org/0009-0004-1238-5574"
+    affiliation: "Marshfield Clinic Research Institute, Sanford Health"
+version: "1.0.0"
+license: MIT
+# repository-code and date-released are filled in at the v1.0.0 release.
+repository-code: "https://github.com/juel15401/tics-kit-access"
+keywords:
+  - tick-borne disease
+  - citizen science
+  - passive surveillance
+  - negative binomial regression
+  - spatial epidemiology
+  - Ixodes scapularis
+  - Wisconsin
