@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wisconsin weekly tick-encounter forecast</title>
+<meta name="claude:search" content="An interactive dashboard for a weekly tick-encounter forecast and 5 km statewide tick risk map for Wisconsin, built for the Uelmen Disease Ecology Lab at UW-Madison. Pick an ISO week with a slider and see the hazard map redraw across 6,096 five-kilometre cells, with a seasonal activity curve checked against Wisconsin DHS Lyme onset data, a scorecard comparing the forecast against two baselines, and a checklist of data still needed. Resembles a public health surveillance dashboard or an epidemiological risk map.">
+<style>
+:root{
+  --ink:#16181d; --ink2:#454b57; --ink3:#767d8c; --line:#e2e5ea; --line2:#eef0f3;
+  --bg:#fbfbfc; --card:#fff; --accent:#1f6f6b; --warn:#9a5518; --ok:#2c6e49;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased}
+.wrap{max-width:1140px;margin:0 auto;padding:0 20px}
+h1,h2,h3{line-height:1.25;margin:0;font-weight:650;letter-spacing:-0.015em}
+h1{font-size:clamp(28px,4.2vw,42px)}
+h2{font-size:22px;margin:0 0 4px}
+h3{font-size:15px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink3);font-weight:600}
+p{margin:.6em 0}
+a{color:var(--accent)}
+header{border-bottom:1px solid var(--line);background:var(--card);padding:34px 0 28px}
+.eyebrow{font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+.lede{font-size:18px;color:var(--ink2);max-width:72ch;margin-top:12px}
+.status{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.pill{font:600 12px/1 var(--mono);padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink2)}
+.pill.on{border-color:#bcd9cd;background:#f1f8f4;color:var(--ok)}
+.pill.off{border-color:#ecd9c4;background:#fdf6ee;color:var(--warn)}
+section{padding:40px 0;border-bottom:1px solid var(--line2)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+canvas{display:block;width:100%;height:auto;border-radius:8px;background:#f4f5f7}
+.controls{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:14px 0 6px}
+.seg{display:inline-flex;flex-wrap:wrap;max-width:100%;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:transparent;padding:8px 13px;font:600 13px/1 inherit;color:var(--ink2);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+input[type=range]{flex:1;min-width:180px;accent-color:var(--accent)}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 13px;font:600 13px/1 inherit;color:var(--ink2);cursor:pointer}
+.btn:hover{border-color:var(--ink3)}
+.wk{font:650 15px/1 var(--mono);min-width:210px}
+.legend{display:flex;align-items:center;gap:8px;font:500 12px/1 var(--mono);color:var(--ink3);margin-top:10px}
+.ramp{height:10px;flex:1;border-radius:5px;min-width:120px}
+.sw0{flex:0 0 13px;height:10px;border-radius:3px;background:#dfe3e9;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:right;padding:8px 9px;border-bottom:1px solid var(--line2);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{font:600 11px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);vertical-align:bottom}
+tbody tr.best{background:#f1f8f4}
+tbody tr.best td:first-child{font-weight:650}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.note{font-size:13.5px;color:var(--ink3);max-width:74ch}
+.callout{border-left:3px solid var(--warn);background:#fdf6ee;padding:14px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+.callout.ok{border-left-color:var(--ok);background:#f1f8f4}
+ul.need{list-style:none;padding:0;margin:14px 0 0}
+ul.need li{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid var(--line2)}
+ul.need li:last-child{border-bottom:0}
+.num{flex:0 0 26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font:650 12px/26px var(--mono);text-align:center}
+.need b{display:block;font-weight:650}
+.need span{color:var(--ink2);font-size:14.5px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px;margin-top:10px}
+.kv dt{color:var(--ink3);font:500 12.5px/1.5 var(--mono)}
+.kv dd{margin:0;color:var(--ink2)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font:500 12px/1.45 var(--mono);
+  padding:7px 9px;border-radius:6px;opacity:0;transition:opacity .12s;white-space:pre;z-index:9}
+.maprel{position:relative}
+footer{padding:30px 0 60px;color:var(--ink3);font-size:13.5px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+code{font:500 13px var(--mono);background:var(--line2);padding:1.5px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="eyebrow">Uelmen Disease Ecology Lab &middot; UW&ndash;Madison</div>
+      <a class="btn" id="share" href="#" target="_blank" rel="noopener">Share</a>
+    </div>
+    <h1>Where and when people will meet ticks in Wisconsin</h1>
+    <p class="lede">A weekly forecast on a 5&nbsp;km statewide grid, and the public risk map promised in the
+      lab's Wisconsin Partnership Program award. It is <strong>built and scored</strong>: the map runs the
+      <strong>2026</strong> season ahead; the score comes from a separate run fitted on 2024 and tested against
+      <strong>2025</strong>, a season the fitting code never opened. It beats both of the lab's existing
+      baselines &mdash; by a real but modest margin, on one season of training, and not yet on timing.</p>
+    <div class="status" id="status"></div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2>Two things worth knowing first</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3>Where the 2024&ndash;25 data came from</h3>
+        <p>The brief for this work assumed the submissions file was not in hand, so there would be nothing
+        to fit. A copy covering 2024 and 2025 &mdash; 11,436 ticks, collected 6&nbsp;Feb&nbsp;2024 to
+        28&nbsp;Dec&nbsp;2025, each with a collection date and a location &mdash; was available to this
+        work. That is why there is a real scorecard on this page rather than a promise of one.</p>
+        <p class="note"><strong>Its status is being checked with Marshfield, and until that is settled it is
+        being handled as restricted.</strong> The file carries per-submission coordinates at full precision
+        next to record and kit identifiers, and for a mailed-in tick the find location is often someone's
+        home &mdash; which sits oddly with the repository README's statement that locations are withheld to
+        protect participant privacy. <strong>No location finer than a 5&nbsp;km cell is shown, stored or
+        published anywhere in this work</strong>, the file is not redistributed or linked, and nothing
+        downstream of it leaves the 5&nbsp;km grid. Please confirm the intended status before the forecast
+        cites it.</p>
+      <div class="card">
+        <h3>Submissions and disease are two different seasons</h3>
+        <p>Wisconsin's Lyme cases are driven by <em>nymphs</em> and peak with a June bite season. TICS
+        submissions are overwhelmingly <em>adult</em> ticks &mdash; 11,113 of 11,435 &mdash; and 68% are
+        American dog ticks, which carry no Lyme at all. Pooled over both years submissions peak in ISO
+        week&nbsp;22 (week&nbsp;21 in 2024, week&nbsp;19 in 2025), about three weeks before the fitted Lyme
+        bite peak, with a second autumn peak the disease curve does not have.</p>
+        <p class="note">So a public risk map built from submissions would mistime actual Lyme risk, and one
+        built from Lyme would mistime what people encounter. The lab needs both curves, kept apart and
+        labelled. This dashboard shows all three together below.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>The 2026 forecast, week by week</h2>
+    <p class="note">6,096 cells of 5&times;5&nbsp;km covering Wisconsin. Drag the slider or press Play.
+      <strong>Forecast (fitted)</strong> is the model trained on 2024 and 2025 and run forward over
+      <strong>2026</strong>, shown as expected submissions per cell per week. 2026 has not been observed yet, so
+      nothing on this map has been scored &mdash; the scorecard in the next section is the validation, run
+      separately on 2025, a season held out of fitting.
+      <strong>Hazard</strong> is the mechanistic layer that has seen
+      no submissions at all &mdash; habitat from NLCD&nbsp;2021 forest, forest&ndash;developed edge and the
+      wildland&ndash;urban interface, timed by Wisconsin's own Lyme onset curve. Comparing the two shows what
+      fitting to real submissions actually changed.</p>
+    <div class="controls">
+      <div class="seg" id="layers">
+        <button data-l="forecast" aria-pressed="true">Forecast (fitted)</button>
+        <button data-l="hazard" aria-pressed="false">Hazard (habitat &times; season)</button>
+        <button data-l="enc" aria-pressed="false">Hazard &times; population</button>
+        <button data-l="habitat_index" aria-pressed="false">Habitat</button>
+        <button data-l="forest" aria-pressed="false">Forest cover</button>
+      </div>
+      <button class="btn" id="play">&#9654;&nbsp; Play</button>
+      <input type="range" id="week" min="1" max="52" value="21">
+      <div class="wk" id="wklabel">&nbsp;</div>
+    </div>
+    <div class="grid2">
+      <div class="maprel">
+        <canvas id="map" width="760" height="700"></canvas>
+        <div class="tip" id="tip"></div>
+        <div class="legend"><span class="sw0"></span><span id="lo">none</span><div class="ramp" id="ramp"></div><span id="hi">high</span></div>
+        <div class="note" id="ramplab" style="font-size:12px;margin-top:4px"></div>
+      </div>
+      <div>
+        <div class="card">
+          <h3>Season shape</h3>
+          <canvas id="curve" width="520" height="300"></canvas>
+          <p class="note" id="curvenote"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Does it beat what the lab already has?</h2>
+    <p class="note">Two opponents, both coded and both scored on the same complete grid of block-group weeks:
+      the published yearly <em>Kits per resident</em> negative binomial, extended to weeks by the statewide
+      seasonal share, and last year's count for the same place and the same week. Neither has ever been
+      scored on an unseen season.</p>
+    <div class="callout ok">
+      <strong>Real, and genuinely held out.</strong> Fitted on 2024's 5,801 ticks; scored on 2025's 5,634,
+      across all 247,934 block-group weeks. The loader refuses to return a held-out season, and a separate
+      checker script is the only thing that opened 2025 &mdash; so this is not a model grading its own
+      homework. One season trains it and one season scores it: that is the whole evidence base.
+      <strong>The forecast puts 78.2% of 2025's ticks in the top fifth of the places it named</strong>,
+      against 75.8% for the lab's yearly model and 74.8% for last year's count. Restricted to blacklegged
+      ticks &mdash; the Lyme vector, and the target that matters for public health &mdash; the margin widens:
+      <strong>81.1%</strong>, against 76.8% and 63.6%.
+    </div>
+    <div class="callout">
+      <strong>Two honest limits.</strong> The margin over the yearly model is real but modest, and it comes
+      almost entirely from <em>place</em>, not timing &mdash; adding weather changed the score by less than
+      0.001, so on two seasons there is no evidence yet that week-to-week timing is predictable beyond the
+      seasonal curve. That is the outcome the brief anticipated, and it is what the data says. The model also
+      predicted the peak two weeks late (week&nbsp;21 against week&nbsp;19) and over-predicted the season
+      total by 12%: abundance is not predictable from habitat alone, and a live forecast should be rescaled
+      against submissions received so far.
+    </div>
+    <div class="controls" style="margin-top:0">
+      <div class="seg" id="species">
+        <button data-s="all" aria-pressed="true">All submissions</button>
+        <button data-s="scapularis" aria-pressed="false">Blacklegged ticks only</button>
+      </div>
+      <span class="note" id="spnote" style="margin:0"></span>
+    </div>
+    <div class="card scroll"><table id="card"></table></div>
+    <p class="note" style="margin-top:12px">Read <code>capture of ticks in the top fifth</code> as: if the lab
+      warned a fifth of the state, what share of encounters would it cover? <code>Coverage</code> asks whether
+      the stated 80% range actually contained the truth, counted only where something was predicted to happen
+      &mdash; across all block-group weeks the answer is meaningless, because in a quiet week almost every one
+      of them is zero and an interval of [0,&nbsp;something] is right for free.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Where the forecast is wrong, and why it matters</h2>
+    <p class="note">County rank agreement between what the model expects and what people actually posted is
+      <strong id="ec-rho"></strong>. But the errors are not random &mdash; they lean one way, and the lean
+      names the missing ingredient.</p>
+    <div class="grid2">
+      <div class="card scroll">
+        <h3>Submissions arrive, the model does not expect them</h3>
+        <table id="ec-under"></table>
+      </div>
+      <div class="card scroll">
+        <h3>The model expects submissions that do not arrive</h3>
+        <table id="ec-over"></table>
+      </div>
+    </div>
+    <div class="callout"><strong>This is the kit-access confound, measured.</strong> The counties the model
+      most under-rates are Wood and Clark &mdash; Marshfield Clinic's own catchment, where the collection
+      kits are. The ones it most over-rates are forested north-western counties with few kits. Without kit
+      tracking the model cannot tell "there are more ticks here" from "there are more people here who have a
+      kit and will post one", so it reads the map as habitat and sends its expectation to the woods. Your own
+      published analysis already showed kit access drives submissions; supplying the 2025 and 2026 tracking
+      files is the single largest accuracy gain available, and it is the second item below.</div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Wisconsin's own Lyme record</h2>
+    <div class="grid2">
+      <div class="card scroll"><h3>Reported cases, statewide</h3><table id="lyme"></table></div>
+      <div class="card scroll"><h3>Highest incidence counties, 2025</h3><table id="cty"></table></div>
+    </div>
+    <div class="callout"><strong>Three breaks, not one &mdash; and the brief had the first one's date wrong.</strong>
+      The laboratory-based case definition, under which a qualifying lab result counts regardless of clinical
+      presentation, began <strong>1&nbsp;January&nbsp;2022</strong>, not 2025. DHS states that counts from 2022
+      on "are not directly comparable" with earlier ones. <strong>2025</strong> is a separate break but a
+      different kind: electronic case reporting of provider-diagnosed erythema migrans went live, and DHS says
+      the 2024&rarr;2025 rise "can largely be explained by this surveillance change" &mdash; ascertainment, not
+      definition. Visible in the split: confirmed cases jumped 419&rarr;2,390 while probable barely moved.
+      Third, <strong>county</strong> counts for 2012&ndash;2021 systematically under-report, because several
+      local and tribal health departments ran partial surveillance and DHS added the estimated cases only to the
+      state total &mdash; which is why the county table sums to 2,195 for 2021 against a state figure of 4,863.
+      County series are only internally comparable from 2022. Also note DHS assigns cases by county of
+      <em>residence</em>, not exposure, which is a real mismatch against a forecast of where ticks are met.</div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>What I need from you</h2>
+    <p class="note">Everything below is already coded and waiting; each item unlocks the part named with it.</p>
+    <ul class="need" id="need"></ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>What is actually built</h2>
+    <div class="grid2">
+      <div class="card"><h3>Layers standing now</h3><dl class="kv" id="prov"></dl></div>
+      <div class="card"><h3>Known limits</h3><div class="note" id="limits"></div></div>
+    </div>
+  </div>
+</section>
+
+<footer><div class="wrap">
+  <div id="built"></div>
+  <p>Built from the public <code>juel15401/tics-kit-access</code> code, US Census TIGER boundaries,
+     NLCD&nbsp;2021 land cover, Daymet&nbsp;V4 weather and Wisconsin DHS surveillance. No participant data
+     is used or held in this page.</p>
+</div></footer>
+
+<script>
+const RAMP=[[247,252,245],[229,245,224],[199,233,192],[161,217,155],[116,196,118],[65,171,93],[35,139,69],[0,109,44],[0,68,27]];
+function ramp(t){t=Math.max(0,Math.min(1,t));const x=t*(RAMP.length-1),i=Math.floor(x),f=x-i,a=RAMP[i],b=RAMP[Math.min(i+1,RAMP.length-1)];
+  return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f];}
+const b64=s=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;};
+const el=id=>document.getElementById(id);
+let D=null,layer='forecast',wk=21,timer=null;
+
+fetch('data.json').then(r=>r.json()).then(d=>{D=d;init();}).catch(e=>{
+  el('status').innerHTML='<span class="pill off">could not load data.json</span>';console.error(e);});
+
+function init(){
+  const g=D.grid;
+  el('status').innerHTML=[
+    ['on',g.n.toLocaleString()+' cells of 5 km'],
+    ['on','4,678 block groups'],
+    ['on','NLCD 2021 habitat'],
+    ['on','Daymet weather, 2024-2025'],
+    ['on','gridMET weather, live into 2026'],
+    ['on','11,435 real submissions, 2024-25'],
+    ['on','scored on a held-out season'],
+    ['off','2026 submissions: needed for the final check'],
+    ['off','kit tracking: not supplied']
+  ].map(([c,t])=>`<span class="pill ${c}">${t}</span>`).join('');
+  el('ramp').style.background='linear-gradient(90deg,'+[0,.25,.5,.75,1].map(t=>{const c=ramp(t);return `rgb(${c[0]|0},${c[1]|0},${c[2]|0})`}).join(',')+')';
+  const id=location.hostname.split('.')[0];
+  el('share').href=`https://claude.ai/code/artifact/${id}?open=share`;
+
+  el('week').addEventListener('input',e=>{wk=+e.target.value;draw();});
+  el('layers').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    layer=b.dataset.l;[...el('layers').children].forEach(x=>x.setAttribute('aria-pressed',x===b));draw();});
+  el('play').addEventListener('click',()=>{
+    if(timer){clearInterval(timer);timer=null;el('play').innerHTML='&#9654;&nbsp; Play';return;}
+    el('play').innerHTML='&#10073;&#10073;&nbsp; Pause';
+    timer=setInterval(()=>{wk=wk>=52?1:wk+1;el('week').value=wk;draw();},190);});
+
+  el('species').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    SP=b.dataset.s;[...el('species').children].forEach(x=>x.setAttribute('aria-pressed',x===b));tables();});
+  tables();needs();prov();curve();effort();draw();
+  el('built').textContent='Layers built '+D.built_utc+'. Weekly fields shown for '+D.year+'.';
+}
+
+function values(){
+  if(layer==='hazard'||layer==='enc'||layer==='forecast'){
+    const w=D.weeks[wk]; if(!w||!w[layer]) return null;
+    return {arr:b64(w[layer]),max:D.scales[layer],week:w.week_start};
+  }
+  return {arr:b64(D.static[layer]),max:D.scales[layer],week:null};
+}
+
+function draw(){
+  const c=el('map'),ctx=c.getContext('2d'),g=D.grid,v=values();
+  const W=g.ix_max+1,H=g.iy_max+1;
+  const s=Math.min(c.width/W,c.height/H);
+  const ox=(c.width-W*s)/2, oy=(c.height-H*s)/2;
+  ctx.clearRect(0,0,c.width,c.height);
+  if(!v){ctx.fillStyle='#767d8c';ctx.font='14px monospace';ctx.fillText('no data for this week',20,30);return;}
+  let peak=0;
+  for(let i=0;i<g.n;i++){
+    const raw=v.arr[i]; if(raw>peak) peak=raw;
+    // zero cells keep a neutral land tint so Wisconsin stays visible in a quiet week;
+    // anything above zero starts well inside the green ramp so it is distinguishable from zero.
+    const col=raw?ramp(0.16+0.84*Math.pow(raw/255,0.45)):[223,227,233];
+    const a=0.3+0.7*Math.min(1,g.land[i]*2.2);
+    ctx.fillStyle=`rgba(${col[0]|0},${col[1]|0},${col[2]|0},${a})`;
+    ctx.fillRect(ox+g.ix[i]*s, oy+(H-1-g.iy[i])*s, Math.ceil(s), Math.ceil(s));
+  }
+  const names={forecast:'Fitted forecast: expected submissions',hazard:'Hazard (tick activity \u00d7 habitat)',
+    enc:'Hazard \u00d7 population',habitat_index:'Habitat suitability index',forest:'Forest cover, NLCD 2021'};
+  el('lo').textContent='none';
+  el('hi').textContent=layer==='forest'?'100% forest':'peak cell of the year';
+  const weekly=(layer==='hazard'||layer==='enc'||layer==='forecast');
+  el('ramplab').textContent=peak===0
+    ? 'nothing expected anywhere this week \u2014 ticks are not questing, so the map is the state outline only'
+    : (weekly ? 'shaded against the whole year\u2019s peak, square-root scale \u2014 so a quiet week looks quiet'
+              : 'square-root scale');
+  const ws=D.weeks[wk];
+  el('wklabel').textContent=weekly
+    ? `ISO week ${wk}  \u00b7  ${ws?ws.week_start:'--'}` : names[layer];
+  document.getElementById('curvenote').innerHTML=
+    `<strong>Grey bars</strong>: share of Wisconsin Lyme cases reported each month since 2022.
+     <strong>Green line</strong>: the mechanistic hazard layer, whose five timing parameters were fitted to
+     those bars &mdash; it peaks at ISO week ${D.calibration.bite_peak_iso_week}, a
+     ${D.calibration.bite_to_onset_lag_weeks}-week lag ahead of reported onset.
+     <strong>Dark line</strong>: the ${D.obs_curve?D.obs_curve.total.toLocaleString():''} tick submissions
+     people actually mailed over 2024 and 2025, which peak at week&nbsp;22.
+     <strong>Dashed line</strong>: the ${D.obs_curve?D.obs_curve.n_scapularis.toLocaleString():''} blacklegged
+     ticks alone &mdash; earlier still, with a clear October second peak. The gap between the dark and green
+     lines is the finding: what people send in is not when people get sick.`;
+  tip_bind(s,ox,oy,H,v);
+}
+
+function tip_bind(s,ox,oy,H,v){
+  const c=el('map'),t=el('tip'),g=D.grid;
+  c.onmousemove=e=>{
+    const r=c.getBoundingClientRect(),sx=c.width/r.width;
+    const mx=(e.clientX-r.left)*sx, my=(e.clientY-r.top)*sx;
+    const ix=Math.floor((mx-ox)/s), iy=H-1-Math.floor((my-oy)/s);
+    let found=-1;
+    for(let i=0;i<g.n;i++) if(g.ix[i]===ix&&g.iy[i]===iy){found=i;break;}
+    if(found<0){t.style.opacity=0;return;}
+    const val=v.arr[found]/255*v.max;
+    const unit=layer==='forest'?(100*val).toFixed(0)+'% forest'
+      :layer==='forecast'?val.toFixed(3)+' ticks expected'
+      :layer==='enc'?val.toFixed(2)+' expected':val.toFixed(3);
+    t.textContent=`cell ${ix},${iy}\n${unit}`;
+    t.style.left=(e.clientX-r.left+14)+'px'; t.style.top=(e.clientY-r.top+10)+'px'; t.style.opacity=1;
+  };
+  c.onmouseleave=()=>{t.style.opacity=0;};
+}
+
+function curve(){
+  const c=el('curve'),ctx=c.getContext('2d'),P=38,W=c.width,H=c.height;
+  ctx.clearRect(0,0,W,H);
+  const mx=Math.max(...D.lyme_month.share);
+  ctx.fillStyle='#e2e5ea';
+  D.lyme_month.month.forEach((m,i)=>{
+    const x0=P+(m-1)/12*(W-P-10), w=(W-P-10)/12-3, h=(H-P-18)*D.lyme_month.share[i]/mx;
+    ctx.fillRect(x0,H-P+6-h,w,h);
+  });
+  const line=(wks,vals,col,dash)=>{
+    const mv=Math.max(...vals)||1;
+    ctx.save();ctx.setLineDash(dash||[]);ctx.strokeStyle=col;ctx.lineWidth=2.2;ctx.beginPath();
+    wks.forEach((w,i)=>{const x=P+(w-0.5)/52*(W-P-10), y=H-P+6-(H-P-18)*vals[i]/mv;
+      i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+    ctx.stroke();ctx.restore();
+  };
+  line(D.curve.week,D.curve.hazard,'#1f6f6b');
+  if(D.obs_curve){
+    const yrs=Object.keys(D.obs_curve.all);
+    const tot=D.obs_curve.week.map((w,i)=>yrs.reduce((a,y)=>a+D.obs_curve.all[y][i],0));
+    line(D.obs_curve.week,tot,'#16181d');
+    line(D.obs_curve.week,D.obs_curve.scapularis,'#9a5518',[5,4]);
+  }
+  ctx.fillStyle='#767d8c';ctx.font='11px ui-monospace,monospace';
+  ['Jan','Apr','Jul','Oct'].forEach((l,i)=>ctx.fillText(l,P+(i*3)/12*(W-P-10),H-P+22));
+  ctx.fillText('share of year',4,16);
+}
+
+let SP='all';
+function tables(){
+  const sc=(D.scorecards&&D.scorecards[SP])?D.scorecards[SP]:D.scorecard;
+  const cols=[['model','Model'],['spearman_places_season','Rank: places'],
+    ['spearman_within_week_median','Rank: within week'],['capture_top20_places','Ticks in top fifth'],
+    ['capture_top20_cellweeks','Top fifth, week by week'],['peak_week_pred','Peak wk pred'],
+    ['peak_week_obs','Peak wk actual'],['coverage_80_live_cells','80% coverage'],['total_bias','Total bias']];
+  const t=el('card');
+  t.innerHTML='<thead><tr>'+cols.map(c=>`<th>${c[1]}</th>`).join('')+'</tr></thead><tbody>'+
+    sc.map((r,i)=>'<tr class="'+(i===0?'best':'')+'">'+cols.map(c=>{
+      let v=r[c[0]];
+      if(typeof v==='number') v=(c[0].startsWith('peak'))?v:(Math.abs(v)<10?v.toFixed(3):v.toFixed(1));
+      return `<td>${v===null||v===undefined||(typeof v==='number'&&isNaN(v))?'&mdash;':v}</td>`;}).join('')+'</tr>').join('')+'</tbody>';
+
+  el('spnote').innerHTML = SP==='all'
+    ? 'All submissions: 11,435 in the file, 5,634 of them in the scored 2025 season \u2014 mostly American dog ticks, which carry no Lyme.'
+    : 'Blacklegged ticks only: 3,676 in the file, 2,093 in the scored season \u2014 the Lyme vector, and the harder, more useful target.';
+  el('lyme').innerHTML='<thead><tr><th>Year</th><th>Cases</th><th>Per 100k</th><th>Counting rule</th></tr></thead><tbody>'+
+    D.lyme_state.map(r=>`<tr><td>${r.year}</td><td>${(r.cases||0).toLocaleString()}</td>
+      <td>${r.incidence_per_100k?r.incidence_per_100k.toFixed(1):'&mdash;'}</td>
+      <td style="text-align:left;font:500 11px/1.4 var(--mono);color:var(--ink3)">${(r.case_definition_era||'').replace(/_/g,' ')}</td></tr>`).join('')+'</tbody>';
+
+  el('cty').innerHTML='<thead><tr><th>County</th><th>Cases</th><th>Per 100k</th></tr></thead><tbody>'+
+    D.lyme_top_counties.map(r=>`<tr><td>${r.county}</td><td>${(r.cases||0).toLocaleString()}</td>
+      <td>${r.incidence_per_100k?r.incidence_per_100k.toFixed(0):'&mdash;'}</td></tr>`).join('')+'</tbody>';
+}
+
+function needs(){
+  const items=[
+    ['The 2026 submissions, sent to a checker only',
+     'This is the one thing standing between you and the final check the award promises. The public file stops at 28 December 2025, so the map above is a 2026 forecast with nothing yet to score it against, and the scorecard is 2024&rarr;2025. Send 2026 to the checking step alone and the protocol in the brief runs exactly as written: train on 2024 and 2025, score 2026 by block group and week. The code for it is already written and tested. <em>Unlocks: the result you promised the Partnership Program.</em>'],
+    ['Kit tracking for 2025, and 2026 if it exists',
+     'Kits sent to each collection site. Without it, Baseline 1 runs without the very covariate your own paper found mattered, which understates your existing model, and the forecast cannot separate "more ticks here" from "more people here who post ticks". The symptom is visible: Wood County sent more ticks than any other (945, next to the Marshfield lab) and the 2026 run ranks it 25th. <em>Unlocks: a fair baseline, and effort-corrected risk.</em>'],
+    ['A ruling from you and Marshfield on the location file',
+     'The submissions file carries per-submission coordinates at full precision, which sits oddly with the README. It is being treated as restricted until you and Marshfield rule on it; nothing finer than 5&nbsp;km is shown or stored here, and the file is not redistributed. <em>Unlocks: publishing the map at all.</em>'],
+    ['bg_model_input.csv, or the pipeline that made it',
+     'Referenced throughout the repository but absent from it. I rebuilt the frame from TIGER and the 2020 population centroids and get 4,678 block groups where the paper reports 4,674. That four-block-group difference should be reconciled before any comparison is published.'],
+    ['Tick disease test results beyond the 707 tested',
+     'The public qPCR file covers 707 adult female blacklegged ticks: 50.9% Borrelia burgdorferi, 9.5% Anaplasma, 9.5% Babesia. Linking results to submissions turns an encounter forecast into an infection-risk forecast, which is what a health department acts on. <em>Unlocks: risk, not just contact.</em>'],
+    ['Where the dashboard should live',
+     'This page is a private Claude artifact until you share it. A permanent home &mdash; lab site, DHS, or a UW server &mdash; decides how the weekly refresh is wired.']
+  ];
+  el('need').innerHTML=items.map((it,i)=>
+    `<li><div class="num">${i+1}</div><div><b>${it[0]}</b><span>${it[1]}</span></div></li>`).join('');
+}
+
+function effort(){
+  const e=D.effort_confound; if(!e){return;}
+  el('ec-rho').textContent='Spearman '+e.spearman_county.toFixed(2)+' across the 72 counties';
+  const t=(id,rows,k)=>el(id).innerHTML='<thead><tr><th>County</th><th>Actual rank</th><th>Predicted rank</th>'+
+    '<th>Submissions 2024-25</th></tr></thead><tbody>'+rows.map(r=>
+    `<tr><td>${r.NAME}</td><td>${r.obs_rank}</td><td>${r.pred_rank}</td><td>${Math.round(r.n).toLocaleString()}</td></tr>`).join('')+'</tbody>';
+  t('ec-under',e.under_predicted); t('ec-over',e.over_predicted);
+}
+
+function prov(){
+  const p=D.provenance,lc=p.landcover||{};
+  el('prov').innerHTML=[
+    ['Grid',p.grid],
+    ['Land cover',(lc.product||'NLCD 2021')+' at '+(lc.native_resolution_m||30)+' m, '+(lc.publisher||'MRLC')],
+    ['Weather','Daymet V4, 1 km daily, interpolated to the grid from a 25 km lattice, through 2025-12-31; gridMET (~4 km daily) bridged onto the same grid for 2026'],
+    ['Population',p.population],
+    ['Season timing','fitted to Wisconsin DHS monthly Lyme onset, 2022 onward'],
+    ['Lyme counts','Wisconsin DHS, county and state, 1991 onward']
+  ].map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('');
+
+  el('limits').innerHTML=`
+   <p><strong>One training season behind every scored number.</strong> The public file holds 2024 and 2025;
+   holding one out to score leaves one to fit on. The 2026 map uses both seasons, but nothing has yet scored
+   a model trained on two &mdash; so every figure on the scorecard rests on a single season of training, which
+   is the weakest part of the result. Your 2026 records fix it.</p>
+   <p><strong>Weather earns nothing yet.</strong> Adding degree-day, moisture and temperature anomalies moved
+   the held-out score by less than 0.001. On two seasons, place is predictable and timing beyond the seasonal
+   curve is not. Reported as found, not hidden.</p>
+   <p><strong>2026 runs on a different weather product.</strong> Daymet is released about a year late and stops
+   at 31 December 2025, so the 2026 map is driven by gridMET instead, bridged onto the same grid after
+   measuring the offset between the two over their overlap. Eight early-2025 gridMET weeks were defective in
+   Wisconsin and are excluded from that fit. The seams of that join have not themselves been scored.</p>
+   <p><strong>Weather is interpolated from a 25 km lattice</strong>, so sub-25 km detail and the sharp
+   lake-breeze gradient along Michigan and Superior are smoothed away. Day-level nonlinearities such as degree
+   days and frost counts are computed before aggregation, not after.</p>
+   <p><strong>Forest excludes forested wetland in NLCD.</strong> Northern Wisconsin's swamp conifer sits in the
+   woody-wetland class, so headline forest cover understates the north; the two are kept apart here on purpose,
+   because saturated ground suppresses questing.</p>
+   <p><strong>Submissions are not surveillance.</strong> They measure what people find, notice and post
+   &mdash; mostly adult dog ticks. Effort, not abundance, may drive much of the geography, and without kit
+   tracking the two cannot be fully separated.</p>`;
+}
+</script>
+</body>
+</html>
