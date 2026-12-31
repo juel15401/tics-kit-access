@@ -28,12 +28,42 @@ habitat/
   habitat_prep.py          land-cover / habitat measures per block group
   habitat_models.py        habitat models (calls R)
   plot_habitat.py          habitat figures
+tests/
+  extract.py               load the scripts' functions without running them
+  fixtures.py              synthetic, schema-faithful inputs (NOT study data)
+  test_units.py            correctness tests for the pure functions
+  test_numtrace.py         tests for the number tracer
+  test_pipeline.py         end-to-end run on fixtures
+trace/
+  numtrace.py              trace reported numbers back to the code that produced them
 requirements.txt           Python dependencies (pinned)
 requirements-R.txt         R dependencies (pinned)
 config.example.sh          where to point the scripts at your local data
 run_kit_access.sh          run the kit-access pipeline end to end
 run_habitat.sh             run the habitat pipeline end to end
 ```
+
+## Reproducibility status
+
+The pipeline now runs end to end from a clean checkout. `tests/` carries 94 tests: unit
+tests on the distance, kernel, E2SFCA, weighted-median and clustering functions (testing
+the shipped code, via `tests/extract.py`), and an end-to-end run of the kit-access pipeline
+on synthetic fixtures. `trace/` holds a tool that traces each number in the manuscript back
+to the field of `facts.json` or `kit_nb.csv` that produced it.
+
+```bash
+python3 -m pytest tests -m "not slow"    # about a second
+python3 -m pytest tests                  # adds the end-to-end run (needs R)
+```
+
+Two gaps remain, both recorded in `tests/README.md`:
+
+- **The chain to `bg_model_input.csv` is incomplete.** `kit_volume_prep.py` reads that file,
+  but no script here builds it from the submissions workbook, so a reader cannot get from
+  the raw data to the model input. This is the main barrier to independent reproduction.
+- **`requirements-R.txt` omits the system libraries `spdep` needs.** On a clean Linux
+  machine `install.packages("spdep")` fails until `libgdal-dev`, `libgeos-dev`,
+  `libproj-dev` and `libudunits2-dev` are present. Worth stating alongside the R versions.
 
 ## Requirements
 
